@@ -1,0 +1,733 @@
+<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="AddStudent.aspx.cs" Inherits="placement_dashboard.AddStudent" %>
+
+<!DOCTYPE html>
+<html>
+<head runat="server">
+    <title>Add Student</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f6f9;
+            padding: 30px;
+        }
+
+        .container {
+            width: 400px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        .field {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        input {
+            width: 100%;
+            padding: 9px;
+            box-sizing: border-box;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 10px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <form id="form1" runat="server">
+
+        <div class="container">
+
+            <h2>Register New Student</h2>
+
+            <div class="field">
+                <label>Student ID</label>
+                <asp:TextBox ID="txtStudentID" runat="server"
+                    TextMode="Number"></asp:TextBox>
+            </div>
+
+            <div class="field">
+                <label>Student Name</label>
+                <asp:TextBox ID="txtStudentName" runat="server"></asp:TextBox>
+            </div>
+
+            <div class="field">
+                <label>Department</label>
+                <asp:TextBox ID="txtDepartment" runat="server"></asp:TextBox>
+            </div>
+
+            <div class="field">
+                <label>Email</label>
+                <asp:TextBox ID="txtEmail" runat="server"
+                    TextMode="Email"></asp:TextBox>
+            </div>
+
+            <asp:Button ID="btnAddStudent" runat="server"
+                Text="Register Student"
+                CssClass="btn"
+                OnClick="btnAddStudent_Click" />
+
+            <br /><br />
+
+            <asp:Label ID="lblMessage" runat="server"></asp:Label>
+
+            <br /><br />
+
+            <a href="Default.aspx">Back to Dashboard</a>
+
+        </div>
+
+    </form>
+</body>
+</html>
+
+b.	AddStudent.aspx.cs
+
+using System;
+using System.Data.SqlClient;
+
+namespace placement_dashboard
+{
+    public partial class AddStudent : System.Web.UI.Page
+    {
+        string cs = "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=PlacementDB;Integrated Security=True;";
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+
+        }
+
+        protected void btnAddStudent_Click(object sender, EventArgs e)
+        {
+            long studentID;
+
+            if (!long.TryParse(txtStudentID.Text, out studentID) ||
+                string.IsNullOrWhiteSpace(txtStudentName.Text) ||
+                string.IsNullOrWhiteSpace(txtDepartment.Text) ||
+                string.IsNullOrWhiteSpace(txtEmail.Text))
+            {
+                lblMessage.Text = "Please fill all fields correctly.";
+                lblMessage.ForeColor = System.Drawing.Color.Red;
+                return;
+            }
+
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                string query = @"
+                    INSERT INTO Students
+                    (StudentID, StudentName, Department, Email, IsPlaced)
+                    VALUES
+                    (@StudentID, @StudentName, @Department, @Email, 0)";
+
+                using (SqlCommand cmd = new SqlCommand(query, con))
+                {
+                    cmd.Parameters.AddWithValue("@StudentID", studentID);
+                    cmd.Parameters.AddWithValue("@StudentName", txtStudentName.Text.Trim());
+                    cmd.Parameters.AddWithValue("@Department", txtDepartment.Text.Trim());
+                    cmd.Parameters.AddWithValue("@Email", txtEmail.Text.Trim());
+
+                    try
+                    {
+                        con.Open();
+                        cmd.ExecuteNonQuery();
+
+                        lblMessage.Text = "Student registered successfully!";
+                        lblMessage.ForeColor = System.Drawing.Color.Green;
+
+                        txtStudentID.Text = "";
+                        txtStudentName.Text = "";
+                        txtDepartment.Text = "";
+                        txtEmail.Text = "";
+                    }
+                    catch (SqlException ex)
+                    {
+                        if (ex.Number == 2627 || ex.Number == 2601)
+                        {
+                            lblMessage.Text = "This Student ID already exists.";
+                        }
+                        else
+                        {
+                            lblMessage.Text = "Database error: " + ex.Message;
+                        }
+
+                        lblMessage.ForeColor = System.Drawing.Color.Red;
+                    }
+                }
+            }
+        }
+    }
+}
+
+c.	AddPlacement.aspx
+
+<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="AddPlacement.aspx.cs" Inherits="placement_dashboard.AddPlacement" %>
+
+<!DOCTYPE html>
+<html>
+<head runat="server">
+    <title>Add Placement</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f6f9;
+            padding: 30px;
+        }
+
+        .container {
+            width: 400px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        .field {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        input {
+            width: 100%;
+            padding: 9px;
+            box-sizing: border-box;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 10px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <form id="form1" runat="server">
+        <div class="container">
+
+            <h2>Add Placement Details</h2>
+
+            <div class="field">
+                <label>Select Student</label>
+                <asp:DropDownList ID="ddlStudents" runat="server">
+                </asp:DropDownList>
+            </div>
+
+            <div class="field">
+                <label>Company Name</label>
+                <asp:TextBox ID="txtCompanyName" runat="server"></asp:TextBox>
+            </div>
+
+            <div class="field">
+                <label>Job Role</label>
+                <asp:TextBox ID="txtJobRole" runat="server"></asp:TextBox>
+            </div>
+
+            <div class="field">
+                <label>Package (LPA)</label>
+                <asp:TextBox ID="txtPackage" runat="server"
+                    TextMode="Number"></asp:TextBox>
+            </div>
+
+            <asp:Button ID="btnAddPlacement" runat="server"
+                Text="Add Placement"
+                CssClass="btn"
+                OnClick="btnAddPlacement_Click" />
+
+            <br /><br />
+
+            <asp:Label ID="lblMessage" runat="server"></asp:Label>
+
+            <br /><br />
+
+            <a href="Default.aspx">Back to Dashboard</a>
+
+        </div>
+    </form>
+</body>
+</html>
+
+d.	AddPlacement.aspx.cs
+
+using System;
+using System.Data.SqlClient;
+using System.Web.UI.WebControls;
+
+namespace placement_dashboard
+{
+    public partial class AddPlacement : System.Web.UI.Page
+    {
+        string cs = "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=PlacementDB;Integrated Security=True;";
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (!IsPostBack)
+            {
+                LoadUnplacedStudents();
+            }
+        }
+
+        private void LoadUnplacedStudents()
+        {
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                string query = @"
+                    SELECT StudentID,
+                    CAST(StudentID AS NVARCHAR(20)) + ' - ' +
+                    COALESCE(NULLIF(StudentName, ''), 'Unnamed Student')
+                    AS StudentDisplay
+                    FROM Students
+                    WHERE IsPlaced = 0
+                    ORDER BY StudentID";
+
+                SqlCommand cmd = new SqlCommand(query, con);
+
+                con.Open();
+
+                ddlStudents.DataSource = cmd.ExecuteReader();
+                ddlStudents.DataTextField = "StudentDisplay";
+                ddlStudents.DataValueField = "StudentID";
+                ddlStudents.DataBind();
+
+                ddlStudents.Items.Insert(
+                    0, new ListItem("-- Select Student --", ""));
+            }
+        }
+
+        protected void btnAddPlacement_Click(object sender, EventArgs e)
+        {
+            long studentID;
+            decimal package;
+
+            if (!long.TryParse(ddlStudents.SelectedValue, out studentID) ||
+                string.IsNullOrWhiteSpace(txtCompanyName.Text) ||
+                string.IsNullOrWhiteSpace(txtJobRole.Text) ||
+                !decimal.TryParse(txtPackage.Text, out package) ||
+                package <= 0)
+            {
+                lblMessage.Text = "Please enter valid placement details.";
+                lblMessage.ForeColor = System.Drawing.Color.Red;
+                return;
+            }
+
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                con.Open();
+
+                using (SqlTransaction transaction = con.BeginTransaction())
+                {
+                    try
+                    {
+                        // Check whether this student already has a placement
+                        string checkQuery = @"
+                            SELECT COUNT(*)
+                            FROM Placements
+                            WHERE StudentID = @StudentID";
+
+                        using (SqlCommand cmd = new SqlCommand(
+                            checkQuery, con, transaction))
+                        {
+                            cmd.Parameters.AddWithValue("@StudentID", studentID);
+
+                            int count = Convert.ToInt32(cmd.ExecuteScalar());
+
+                            if (count > 0)
+                            {
+                                transaction.Rollback();
+
+                                lblMessage.Text =
+                                    "This student already has a placement.";
+
+                                lblMessage.ForeColor =
+                                    System.Drawing.Color.Red;
+
+                                LoadUnplacedStudents();
+                                return;
+                            }
+                        }
+
+                        // Update existing student status
+                        string updateQuery = @"
+                            UPDATE Students
+                            SET IsPlaced = 1
+                            WHERE StudentID = @StudentID
+                            AND IsPlaced = 0";
+
+                        using (SqlCommand cmd = new SqlCommand(
+                            updateQuery, con, transaction))
+                        {
+                            cmd.Parameters.AddWithValue("@StudentID", studentID);
+
+                            int rows = cmd.ExecuteNonQuery();
+
+                            if (rows != 1)
+                            {
+                                throw new InvalidOperationException(
+                                    "Student not found or already placed.");
+                            }
+                        }
+
+                        // Insert placement details
+                        string insertQuery = @"
+                            INSERT INTO Placements
+                            (StudentID, CompanyName, JobRole, PackageLPA)
+                            VALUES
+                            (@StudentID, @CompanyName, @JobRole, @PackageLPA)";
+
+                        using (SqlCommand cmd = new SqlCommand(
+                            insertQuery, con, transaction))
+                        {
+                            cmd.Parameters.AddWithValue("@StudentID", studentID);
+                            cmd.Parameters.AddWithValue(
+                                "@CompanyName", txtCompanyName.Text.Trim());
+                            cmd.Parameters.AddWithValue(
+                                "@JobRole", txtJobRole.Text.Trim());
+                            cmd.Parameters.AddWithValue(
+                                "@PackageLPA", package);
+
+                            cmd.ExecuteNonQuery();
+                        }
+
+                        transaction.Commit();
+
+                        lblMessage.Text = "Placement added successfully!";
+                        lblMessage.ForeColor = System.Drawing.Color.Green;
+
+                        txtCompanyName.Text = "";
+                        txtJobRole.Text = "";
+                        txtPackage.Text = "";
+
+                        LoadUnplacedStudents();
+                    }
+                    catch (Exception)
+                    {
+                        if (transaction.Connection != null)
+                        {
+                            transaction.Rollback();
+                        }
+
+                        lblMessage.Text =
+                            "Unable to add placement. Please check the database.";
+
+                        lblMessage.ForeColor = System.Drawing.Color.Red;
+                    }
+                }
+            }
+        }
+    }
+}
+
+e.	Default.aspx
+
+<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="Default.aspx.cs" Inherits="placement_dashboard.Default" %>
+
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head runat="server">
+    <title></title>
+</head>
+<body>
+    <form id="form1" runat="server">
+        <h1>Placement Dashboard</h1>
+        <hr />
+        <h3>Placement Summary</h3>
+
+        <table border="1" cellpadding="8">
+            <tr>
+                <td>Total Students</td>
+                <td><asp:Label ID="lblTotal" runat="server" /></td>
+            </tr>
+            <tr>
+                <td>Placed Students</td>
+                <td>
+                    <asp:Label ID="lblPlaced" runat="server" /></td>
+            </tr>
+            <tr>
+                <td>Unplaced Students</td>
+                <td>
+                    <asp:Label ID="lblUnplaced" runat="server" /></td>
+            </tr>
+            <tr>
+                <td>Placement Percentage</td>
+                <td><asp:Label ID="lblPercentage" runat="server" /></td>
+            </tr>
+            <tr>
+                <td>Highest Package (LPA)</td>
+                <td><asp:Label ID="lblHighestPackage" runat="server" /></td>
+            </tr>
+        </table>
+
+        <h3>Student Placement Records</h3>
+
+        <asp:GridView ID="gvPlacements" runat="server" AutoGenerateColumns="true" 
+            EmptyDataText="No student records found!" CellPadding="8">
+        </asp:GridView>    
+
+        <br />
+
+        <asp:HyperLink ID="lnkCompanies" runat="server" NavigateUrl="~/Companies.aspx">
+            View Company Summary
+        </asp:HyperLink>
+
+        <br /><br />
+
+        <asp:HyperLink ID="lnkAddPlacement" runat="server" NavigateUrl="~/AddPlacement.aspx">
+            Add New Placement
+        </asp:HyperLink>
+
+        <br /><br />
+
+        <asp:HyperLink ID="lnkAddStudent" runat="server" NavigateUrl="~/AddStudent.aspx">
+            Add New Student
+        </asp:HyperLink>
+
+        <br /><br />
+    </form>
+</body>
+</html>
+
+f.	Default.aspx.cs
+
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+using System.Linq;
+using System.Web;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+
+namespace placement_dashboard
+{
+    public partial class Default : System.Web.UI.Page
+    {
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (!IsPostBack)
+            {
+                LoadSummary();
+                LoadPlacements();
+            }
+        }
+
+        string cs = "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=PlacementDB;Integrated Security=True;";
+
+        private void LoadSummary()
+        {
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                con.Open();
+                SqlCommand cmd = new SqlCommand("SELECT COUNT(*) FROM Students", con);
+                lblTotal.Text = cmd.ExecuteScalar().ToString();
+                cmd.CommandText = "SELECT COUNT(*) FROM Students WHERE IsPlaced = 1";
+                lblPlaced.Text = cmd.ExecuteScalar().ToString();
+                cmd.CommandText = "SELECT COUNT(*) FROM Students WHERE IsPlaced = 0";
+                lblUnplaced.Text = cmd.ExecuteScalar().ToString();
+                cmd.CommandText = "SELECT MAX(PackageLPA) FROM Placements";
+                object result = cmd.ExecuteScalar();
+                decimal highest = result == DBNull.Value ? 0 : Convert.ToDecimal(result);
+                lblHighestPackage.Text = highest.ToString("N2");
+                int total = Convert.ToInt32(lblTotal.Text);
+                int placed = Convert.ToInt32(lblPlaced.Text);
+
+                decimal percentage = total == 0 ? 0 : (decimal)placed * 100 / total;
+                lblPercentage.Text = percentage.ToString("N2") + "%";
+            }
+        }
+
+        private void LoadPlacements()
+        {
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                string query = @"
+                    SELECT 
+                        s.PlacementID, 
+                        s.StudentID, 
+                        p.CompanyName, 
+                        p.JobRole, 
+                        p.PackageLPA, 
+                        s.IsPlaced
+                FROM Students s
+                LEFT JOIN Placements p
+                ON s.StudentID = p.StudentID";
+                SqlDataAdapter da = new SqlDataAdapter(query, con);
+                DataTable dt = new DataTable();
+                da.Fill(dt);
+                gvPlacements.DataSource = dt;
+                gvPlacements.DataBind();
+            }
+        }
+
+        protected void btnReport_Click(object sender, EventArgs e)
+        {
+            Response.Redirect("~/Companies.aspx");
+        }
+    }
+}
+
+g.	Companies.aspx
+
+<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="Companies.aspx.cs" Inherits="placement_dashboard.Companies" %>
+
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head runat="server">
+    <title></title>
+</head>
+<body>
+    <form id="form1" runat="server">
+        <h3>Placement Records</h3>
+
+        <asp:Repeater ID="rptCompanies" runat="server">
+            <HeaderTemplate>
+                <table border="1" cellpadding="5">
+                    <tr>
+                        <th>Placement ID</th>
+                        <th>Student ID</th>
+                        <th>Company</th>
+                        <th>Job Role</th>
+                        <th>Package (LPA)</th>
+                    </tr>
+            </HeaderTemplate>
+            <ItemTemplate>
+                <tr>
+                    <td><%# Eval("PlacementID") %></td>
+                    <td><%# Eval("StudentID") %></td>
+                    <td><%# Eval("CompanyName") %></td>
+                    <td><%# Eval("JobRole") %></td>
+                    <td><%# Eval("PackageLPA") %></td>
+                </tr>
+            </ItemTemplate>
+            <FooterTemplate>
+                </table>
+           
+            </FooterTemplate>
+        </asp:Repeater>
+
+        <h3>Company Details Using DataList</h3>
+
+        <asp:DataList ID="dlPlacements" runat="server">
+            <ItemTemplate>
+                <p>
+                    Company: <%# Eval("CompanyName") %><br />
+                    Job Role: <%# Eval("JobRole") %><br />
+                    Package: <%# Eval("PackageLPA") %> LPA
+               
+                </p>
+                <hr />
+            </ItemTemplate>
+        </asp:DataList>
+
+        <br />
+        <a href="Default.aspx">Back to Dashboard</a>
+    </form>
+</body>
+</html>
+
+h.	Companies.aspx.cs
+
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+using System.Linq;
+using System.Web;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+
+namespace placement_dashboard
+{
+    public partial class Companies : System.Web.UI.Page
+    {
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (!IsPostBack)
+            {
+                LoadCompanies();
+                LoadPlacements();
+            }
+        }
+
+        string cs = "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=PlacementDB;Integrated Security=True;";
+
+        private void LoadCompanies()
+        {
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                string query = "SELECT * FROM Placements";
+                SqlDataAdapter da = new SqlDataAdapter(query, con);
+                DataTable dt = new DataTable();
+                da.Fill(dt);
+                rptCompanies.DataSource = dt;
+                rptCompanies.DataBind();
+            }
+        }
+
+        private void LoadPlacements()
+        {
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                string query = "SELECT * FROM Placements";
+                SqlDataAdapter da = new SqlDataAdapter(query, con);
+                DataTable dt = new DataTable();
+                da.Fill(dt);
+                dlPlacements.DataSource = dt;
+                dlPlacements.DataBind();
+            }
+        }
+    }
+}
+
+i.	dbo.Students.sql
+
+CREATE TABLE [dbo].[Students] (
+    [PlacementID] INT             IDENTITY (1, 1) NOT NULL,
+    [StudentID]   BIGINT          NOT NULL,
+    [CompanyName] NVARCHAR (100)  NULL,
+    [JobRole]     NVARCHAR (100)  NULL,
+    [PackageLPA]  DECIMAL (10, 2) NULL,
+    [IsPlaced]    BIT             DEFAULT ((0)) NOT NULL,
+    [StudentName] NVARCHAR (100)  NULL,
+    [Department]  NVARCHAR (100)  NULL,
+    [Email]       NVARCHAR (150)  NULL,
+    PRIMARY KEY CLUSTERED ([PlacementID] ASC)
+);
+
+j.	dbo.Placements.sql
+
+CREATE TABLE [dbo].[Placements] (
+    [PlacementID] INT             IDENTITY (1, 1) NOT NULL,
+    [StudentID]   BIGINT          NOT NULL,
+    [CompanyName] NVARCHAR (100)  NULL,
+    [JobRole]     NVARCHAR (100)  NULL,
+    [PackageLPA]  DECIMAL (10, 2) NULL,
+    PRIMARY KEY CLUSTERED ([PlacementID] ASC)
+);
